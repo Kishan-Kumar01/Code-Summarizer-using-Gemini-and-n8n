@@ -1,0 +1,497 @@
+{
+  "name": "Code-Summarizer-using-Gemini-and-n8n",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "##Steps:-\n1. Read the code related mail-Trigger\n2. Summarize the code using LLM.\n3. Generate the comments for the code.\n4. Step 2 and 3 to  be done in parallel.\n5. Merge the output of steps 2 and 3.\n6. Send the output to me as mail. ",
+        "width": 320
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -368,
+        -336
+      ],
+      "typeVersion": 1,
+      "id": "97faf4aa-13cc-4436-86fb-63f7fc1f98e5",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "pollTimes": {
+          "item": [
+            {
+              "mode": "everyMinute"
+            }
+          ]
+        },
+        "simple": false,
+        "filters": {
+          "sender": "nidhijha5485@gmail.com"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -224,
+        128
+      ],
+      "id": "50306b26-206a-436a-b257-087376e615b8",
+      "name": "Gmail Trigger",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "MLEDM3hfQgiWlsJI",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert Python programmer.\n\nAnalyze the following source code:\n\n{{ $json.text }}\n\nGenerate a summary in the following format:\n\nPurpose:\nInput:\nOutput:\nWorking:\n- Point 1\n- Point 2\n- Point 3\n- Point 4\n\nReturn only the summary.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are an expert Python software engineer.  You are excellent at understanding source code, generating summaries, and adding meaningful comments.  Always follow the user's instructions exactly.  Do not add unnecessary explanations unless explicitly asked."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        0,
+        336
+      ],
+      "id": "038af6d5-28a5-420f-9033-3a50ecb64b21",
+      "name": "Code Summery"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are an expert Python programmer.\n\nGiven the source code below:\n\n{{ $json.text }}\n\nYour task is to generate comments for the code.\n\nRules:\n1. Do NOT modify any existing code.\n2. Only add comments where necessary.\n3. Explain every important line or block.\n4. Keep the original code exactly the same.\n5. Return only the commented code.",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are an expert Python software engineer.  You are excellent at understanding source code, generating summaries, and adding meaningful comments.  Always follow the user's instructions exactly.  Do not add unnecessary explanations unless explicitly asked."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        0,
+        -176
+      ],
+      "id": "8dbc92a6-89d7-4340-824e-23514938bf19",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        48
+      ],
+      "id": "88be070c-0c77-4b1e-8fe1-465f999fa848",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "06eDtNIqLjrYP1oU",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        560
+      ],
+      "id": "26b7aabc-4c0b-43fe-a364-6c73aaa7d29e",
+      "name": "Google Gemini Chat Model1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "06eDtNIqLjrYP1oU",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        352,
+        128
+      ],
+      "id": "3f013df0-dd3c-4390-9a83-c82aaa92d386",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "fieldsToAggregate": {
+          "fieldToAggregate": [
+            {
+              "fieldToAggregate": "text"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        576,
+        128
+      ],
+      "id": "de829f0f-7590-421c-910e-bd94b59ed425",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "sendTo": "nidhijha5485@gmail.com",
+        "subject": "Code Summery and Comments",
+        "message": "={{ $json.text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        1376,
+        128
+      ],
+      "id": "bf009b1d-40da-4245-991d-eab75d3cda4b",
+      "name": "Send a message",
+      "webhookId": "309b20c6-dd2c-469e-9815-56c708d4a4e1",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "MLEDM3hfQgiWlsJI",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "0c7f931d-135f-4245-9b54-e78e52d3f947",
+              "name": "Message",
+              "value": "=Code with Comments:\n {{ $json.text[0] }}\n\n\nCode Summery:\n{{ $json.text[1] }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        800,
+        128
+      ],
+      "id": "6d4e018a-941d-4240-968c-f27595dd7e46",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Convert the message in to html format.\nInclude proper code blocks wherever necessary. The code blocks should have syntax highlighting for the Specific language used in the code.\n\nMessage:\n {{ $json.Message }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You can any message in to html format that can be sent on mail to the user."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1024,
+        128
+      ],
+      "id": "44f22060-3618-4ad0-912d-365dbbd1ae7a",
+      "name": "Basic LLM Chain1"
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.1,
+      "position": [
+        1104,
+        352
+      ],
+      "id": "80684b9a-5336-47ac-bf79-174c94898065",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "06eDtNIqLjrYP1oU",
+          "name": "Google Gemini(PaLM) Api account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "Gmail Trigger": [
+      {
+        "json": {
+          "id": "19f2f029ea4eb320",
+          "threadId": "19f2f0128dcabaf6",
+          "labelIds": [
+            "UNREAD",
+            "IMPORTANT",
+            "SENT",
+            "INBOX"
+          ],
+          "sizeEstimate": 996,
+          "headers": {
+            "mime-version": "MIME-Version: 1.0",
+            "date": "Date: Sun, 5 Jul 2026 02:52:06 +0530",
+            "message-id": "Message-ID: <CAFxer4r+ZhPw4VZPSfMy4qbsODVx-OQdOjwMaF1DSEq4HY_LCw@mail.gmail.com>",
+            "subject": "Subject: Reference Code",
+            "from": "From: Nidhi Jha <nidhijha5485@gmail.com>",
+            "to": "To: Nidhi Jha <nidhijha5485@gmail.com>",
+            "content-type": "Content-Type: multipart/alternative; boundary=\"000000000000408cfc0655cfa283\""
+          },
+          "html": "<div dir=\"ltr\">n = int(input(&quot;Enter how many numbers: &quot;))<br><br>total = 0<br><br>for i in range(n):<br>    num = int(input(&quot;Enter a number: &quot;))<br>    total += num<br><br>print(&quot;Sum =&quot;, total)</div>\n",
+          "text": "n = int(input(\"Enter how many numbers: \"))\n\ntotal = 0\n\nfor i in range(n):\n    num = int(input(\"Enter a number: \"))\n    total += num\n\nprint(\"Sum =\", total)\n",
+          "textAsHtml": "<p>n = int(input(&quot;Enter how many numbers: &quot;))</p><p>total = 0</p><p>for i in range(n):<br/>    num = int(input(&quot;Enter a number: &quot;))<br/>    total += num</p><p>print(&quot;Sum =&quot;, total)</p>",
+          "subject": "Reference Code",
+          "date": "2026-07-04T21:22:06.000Z",
+          "to": {
+            "value": [
+              {
+                "address": "nidhijha5485@gmail.com",
+                "name": "Nidhi Jha"
+              }
+            ],
+            "html": "<span class=\"mp_address_group\"><span class=\"mp_address_name\">Nidhi Jha</span> &lt;<a href=\"mailto:nidhijha5485@gmail.com\" class=\"mp_address_email\">nidhijha5485@gmail.com</a>&gt;</span>",
+            "text": "\"Nidhi Jha\" <nidhijha5485@gmail.com>"
+          },
+          "from": {
+            "value": [
+              {
+                "address": "nidhijha5485@gmail.com",
+                "name": "Nidhi Jha"
+              }
+            ],
+            "html": "<span class=\"mp_address_group\"><span class=\"mp_address_name\">Nidhi Jha</span> &lt;<a href=\"mailto:nidhijha5485@gmail.com\" class=\"mp_address_email\">nidhijha5485@gmail.com</a>&gt;</span>",
+            "text": "\"Nidhi Jha\" <nidhijha5485@gmail.com>"
+          },
+          "messageId": "<CAFxer4r+ZhPw4VZPSfMy4qbsODVx-OQdOjwMaF1DSEq4HY_LCw@mail.gmail.com>"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ],
+    "Basic LLM Chain": [
+      {
+        "json": {
+          "text": "```python\n# Prompt the user to enter the count of numbers they wish to sum.\n# The input is read as a string and converted to an integer.\nn = int(input(\"Enter how many numbers: \"))\n\n# Initialize a variable 'total' to accumulate the sum of numbers.\n# It is set to 0 initially as no numbers have been added yet.\ntotal = 0\n\n# Start a loop that will iterate 'n' times.\n# In each iteration, the program will ask for a number.\nfor i in range(n):\n    # Prompt the user to enter an individual number during each loop iteration.\n    # The input is read as a string and converted to an integer.\n    num = int(input(\"Enter a number: \"))\n    # Add the current number entered by the user to the running total.\n    total += num\n\n# After the loop has completed (all 'n' numbers have been collected and summed),\n# print the final calculated sum to the console.\nprint(\"Sum =\", total)\n```"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ],
+    "Code Summery": [
+      {
+        "json": {
+          "text": "Purpose:\nCalculates the sum of a specified number of integers provided by the user.\n\nInput:\n- An integer representing how many numbers the user intends to sum.\n- A sequence of integers, one at a time, equal to the specified count.\n\nOutput:\n- The sum of all the entered numbers.\n\nWorking:\n- Prompts the user to enter the count of numbers they wish to sum and stores this value as `n`.\n- Initializes a variable `total` to 0, which will accumulate the sum.\n- Enters a loop that iterates `n` times.\n- In each iteration, it prompts the user to enter a number and adds this number to the `total`.\n- After the loop completes, it prints the final calculated `total`."
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ],
+    "Merge": [
+      {
+        "json": {
+          "text": "```python\n# Prompt the user to enter the count of numbers they wish to sum.\n# The input is read as a string and converted to an integer.\nn = int(input(\"Enter how many numbers: \"))\n\n# Initialize a variable 'total' to accumulate the sum of numbers.\n# It is set to 0 initially as no numbers have been added yet.\ntotal = 0\n\n# Start a loop that will iterate 'n' times.\n# In each iteration, the program will ask for a number.\nfor i in range(n):\n    # Prompt the user to enter an individual number during each loop iteration.\n    # The input is read as a string and converted to an integer.\n    num = int(input(\"Enter a number: \"))\n    # Add the current number entered by the user to the running total.\n    total += num\n\n# After the loop has completed (all 'n' numbers have been collected and summed),\n# print the final calculated sum to the console.\nprint(\"Sum =\", total)\n```"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      },
+      {
+        "json": {
+          "text": "Purpose:\nCalculates the sum of a specified number of integers provided by the user.\n\nInput:\n- An integer representing how many numbers the user intends to sum.\n- A sequence of integers, one at a time, equal to the specified count.\n\nOutput:\n- The sum of all the entered numbers.\n\nWorking:\n- Prompts the user to enter the count of numbers they wish to sum and stores this value as `n`.\n- Initializes a variable `total` to 0, which will accumulate the sum.\n- Enters a loop that iterates `n` times.\n- In each iteration, it prompts the user to enter a number and adds this number to the `total`.\n- After the loop completes, it prints the final calculated `total`."
+        },
+        "pairedItem": {
+          "item": 0,
+          "input": 1
+        }
+      }
+    ],
+    "Aggregate": [
+      {
+        "json": {
+          "text": [
+            "```python\n# Prompt the user to enter the count of numbers they wish to sum.\n# The input is read as a string and converted to an integer.\nn = int(input(\"Enter how many numbers: \"))\n\n# Initialize a variable 'total' to accumulate the sum of numbers.\n# It is set to 0 initially as no numbers have been added yet.\ntotal = 0\n\n# Start a loop that will iterate 'n' times.\n# In each iteration, the program will ask for a number.\nfor i in range(n):\n    # Prompt the user to enter an individual number during each loop iteration.\n    # The input is read as a string and converted to an integer.\n    num = int(input(\"Enter a number: \"))\n    # Add the current number entered by the user to the running total.\n    total += num\n\n# After the loop has completed (all 'n' numbers have been collected and summed),\n# print the final calculated sum to the console.\nprint(\"Sum =\", total)\n```",
+            "Purpose:\nCalculates the sum of a specified number of integers provided by the user.\n\nInput:\n- An integer representing how many numbers the user intends to sum.\n- A sequence of integers, one at a time, equal to the specified count.\n\nOutput:\n- The sum of all the entered numbers.\n\nWorking:\n- Prompts the user to enter the count of numbers they wish to sum and stores this value as `n`.\n- Initializes a variable `total` to 0, which will accumulate the sum.\n- Enters a loop that iterates `n` times.\n- In each iteration, it prompts the user to enter a number and adds this number to the `total`.\n- After the loop completes, it prints the final calculated `total`."
+          ]
+        },
+        "pairedItem": [
+          {
+            "item": 0
+          },
+          {
+            "item": 1
+          }
+        ]
+      }
+    ]
+  },
+  "connections": {
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Code Summery",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Code Summery",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code Summery": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "ab2e1d95-0a7c-4ef3-ba20-57685275acd0",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ffc4bfb62cd94fb1dfd3dbe15ff017508a9ba977b01170bfa7b9c887c091b9ce"
+  },
+  "nodeGroups": [],
+  "id": "h5keopCSjHxB66uw",
+  "tags": []
+}
